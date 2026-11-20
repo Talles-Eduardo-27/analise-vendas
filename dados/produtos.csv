@@ -1,0 +1,16 @@
+id_produto,nome,categoria,preco_ate_fev26,custo_unitario
+1,Açaí 300 ml,Açaí,14.00,5.20
+2,Açaí 500 ml,Açaí,20.00,7.80
+3,Açaí 700 ml,Açaí,26.00,10.50
+4,Barca de açaí 1 L,Açaí,42.00,17.00
+5,Creme de cupuaçu 500 ml,Cremes,22.00,8.50
+6,Creme de ninho 500 ml,Cremes,22.00,8.80
+7,Combo casal (2 × 500 ml),Combos,36.00,15.60
+8,Combo família (barca + 2 × 300 ml),Combos,62.00,27.40
+9,Adicional Nutella,Adicionais,6.00,2.40
+10,Adicional morango,Adicionais,4.00,1.50
+11,Adicional paçoca,Adicionais,2.50,0.70
+12,Adicional leite em pó,Adicionais,2.50,0.80
+13,Água mineral 500 ml,Bebidas,4.00,1.20
+14,Suco de cajá 400 ml,Bebidas,9.00,2.80
+15,Refrigerante lata,Bebidas,6.00,2.90

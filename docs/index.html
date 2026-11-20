@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de vendas · Açaí Jangada (dados fictícios)</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Painel interativo de vendas de uma rede fictícia de açaí em Fortaleza. Projeto de portfólio de análise de dados.">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,.10); --wash: rgba(11,11,11,.04);
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --up: #006300; --down: #d03b3b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,.10); --wash: rgba(255,255,255,.05);
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --up: #0ca30c; --down: #e66767;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 48px; }
+header h1 { font-size: 1.6rem; margin: 0 0 4px; letter-spacing: -.01em; }
+header p { margin: 0; color: var(--ink-2); }
+header .aviso { font-size: .85rem; color: var(--muted); margin-top: 6px; }
+a { color: inherit; }
+
+.filtros { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 24px 0 18px; }
+.filtros label { font-size: .85rem; color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 3px; background: var(--surface); }
+.seg button { font: inherit; font-size: .85rem; border: 0; background: none; color: var(--ink-2); padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); font-weight: 600; }
+select { font: inherit; font-size: .85rem; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+.kpi .rot { font-size: .8rem; color: var(--ink-2); }
+.kpi .val { font-size: 1.5rem; font-weight: 600; margin: 2px 0; }
+.kpi .delta { font-size: .78rem; color: var(--muted); }
+.kpi .delta.up { color: var(--up); }
+.kpi .delta.down { color: var(--down); }
+
+.grade { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px 12px; min-width: 0; }
+.card.largo { grid-column: 1 / -1; }
+.card h2 { font-size: 1rem; margin: 0; }
+.card .sub { font-size: .82rem; color: var(--ink-2); margin: 2px 0 10px; }
+.legenda { display: flex; flex-wrap: wrap; gap: 14px; font-size: .8rem; color: var(--ink-2); margin-bottom: 4px; }
+.legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.legenda i { width: 14px; height: 2px; border-radius: 2px; display: inline-block; }
+.legenda i.caixa { width: 10px; height: 10px; border-radius: 3px; }
+.grafico { position: relative; }
+.grafico svg { display: block; width: 100%; overflow: visible; }
+details { margin-top: 6px; font-size: .82rem; color: var(--ink-2); }
+summary { cursor: pointer; width: fit-content; }
+table { border-collapse: collapse; margin-top: 8px; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--grid); color: var(--ink); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--ink-2); font-weight: 600; }
+.achados { margin-top: 16px; }
+.achados ul { margin: 6px 0 0; padding-left: 18px; color: var(--ink-2); }
+.achados li { margin: 4px 0; }
+footer { margin-top: 28px; font-size: .82rem; color: var(--muted); }
+
+#dica { position: fixed; pointer-events: none; z-index: 10; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 8px 10px; font-size: .8rem; box-shadow: 0 6px 24px rgba(0,0,0,.12); display: none; min-width: 140px; }
+#dica .t { color: var(--ink-2); margin-bottom: 4px; }
+#dica .l { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+#dica .l b { font-weight: 600; color: var(--ink); }
+#dica .l span { color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+#dica .l i { width: 12px; height: 2px; border-radius: 2px; display: inline-block; }
+
+.alvo { cursor: crosshair; }
+.barra:hover, .barra:focus { opacity: .85; outline: none; }
+.celula:hover, .celula:focus { stroke: var(--ink); stroke-width: 1.5; outline: none; }
+
+@media (max-width: 860px) {
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .kpis .kpi:last-child { grid-column: 1 / -1; }
+  .grade { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Painel de vendas · Açaí Jangada</h1>
+    <p>Rede fictícia de 3 lojas de açaí em Fortaleza, jan/2025 a out/2026.</p>
+    <p class="aviso">Dados sintéticos. Projeto de portfólio feito com IA (Claude) e revisado por
+      <a href="https://github.com/Talles-Eduardo-27">Talles Eduardo</a> ·
+      <a href="https://github.com/Talles-Eduardo-27/analise-vendas">código e análise completa</a></p>
+  </header>
+
+  <div class="filtros" role="group" aria-label="Filtros">
+    <label>Período
+      <span class="seg" id="periodo">
+        <button type="button" data-v="tudo" aria-pressed="true">Tudo</button>
+        <button type="button" data-v="2025" aria-pressed="false">2025</button>
+        <button type="button" data-v="2026" aria-pressed="false">2026 (jan–out)</button>
+      </span>
+    </label>
+    <label>Loja
+      <select id="loja">
+        <option>Todas</option><option>Meireles</option><option>Parangaba</option><option>Benfica</option>
+      </select>
+    </label>
+  </div>
+
+  <section class="kpis" id="kpis" aria-label="Indicadores"></section>
+
+  <div class="grade">
+    <section class="card largo">
+      <h2>Faturamento mensal</h2>
+      <p class="sub">Soma dos pedidos concluídos, em reais.</p>
+      <div class="grafico" id="g-mensal"></div>
+      <details><summary>Ver tabela</summary><div id="t-mensal"></div></details>
+    </section>
+
+    <section class="card largo">
+      <h2>Participação de cada canal nos pedidos</h2>
+      <p class="sub">O cardápio no WhatsApp começou em setembro de 2025.</p>
+      <div class="legenda" id="leg-canais"></div>
+      <div class="grafico" id="g-canais"></div>
+      <details><summary>Ver tabela</summary><div id="t-canais"></div></details>
+    </section>
+
+    <section class="card">
+      <h2>Quanto sobra de cada canal</h2>
+      <p class="sub">Depois do custo dos produtos e das taxas (iFood 26%, cartão 2%, WhatsApp 0%; fictícias).</p>
+      <div class="legenda" id="leg-sobra"></div>
+      <div class="grafico" id="g-sobra"></div>
+      <details><summary>Ver tabela</summary><div id="t-sobra"></div></details>
+    </section>
+
+    <section class="card">
+      <h2>Produtos que mais faturam</h2>
+      <p class="sub">Os 8 primeiros, com a parte de cada um no faturamento.</p>
+      <div class="grafico" id="g-produtos"></div>
+      <details><summary>Ver tabela</summary><div id="t-produtos"></div></details>
+    </section>
+
+    <section class="card largo">
+      <h2>Quando entram os pedidos</h2>
+      <p class="sub">Média de pedidos por dia aberto, em cada hora. Quanto mais forte a cor, mais pedidos.</p>
+      <div class="grafico" id="g-hora"></div>
+      <details><summary>Ver tabela</summary><div id="t-hora"></div></details>
+    </section>
+  </div>
+
+  <section class="card achados">
+    <h2>O que os dados mostram</h2>
+    <ul id="achados"></ul>
+  </section>
+
+  <footer>Feito com HTML, CSS e JavaScript puro, sem bibliotecas. Os dados vêm de <code>dados.json</code>, gerado por <code>exportar_painel.py</code>.</footer>
+</div>
+<div id="dica" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const DIAS = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+const CANAIS = ["Balcão", "iFood", "WhatsApp"];
+const COR_CANAL = { "Balcão": "--s1", "iFood": "--s2", "WhatsApp": "--s3" };
+const RAMPA = ["#cde2fb", "#b7d3f6", "#9ec5f4", "#86b6ef", "#6da7ec", "#5598e7", "#3987e5", "#2a78d6", "#256abf", "#1c5cab", "#184f95", "#104281", "#0d366b"];
+const NS = "http://www.w3.org/2000/svg";
+
+const brl0 = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const brl2 = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const int = new Intl.NumberFormat("pt-BR");
+const compacto = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
+const pct = (v, c = 1) => (v * 100).toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c }) + "%";
+const um = (v) => v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const rotMes = (m) => MESES[Number(m.slice(5)) - 1] + "/" + m.slice(2, 4);
+const cor = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const escuro = () => matchMedia("(prefers-color-scheme: dark)").matches;
+
+let D = null;
+const estado = { periodo: "tudo", loja: "Todas" };
+
+// ---------- utilidades de SVG ----------
+function el(tag, attrs = {}, pai) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (pai) pai.appendChild(e);
+  return e;
+}
+function texto(pai, x, y, conteudo, attrs = {}) {
+  const t = el("text", { x, y, "font-size": 11, fill: cor("--muted"), ...attrs }, pai);
+  t.textContent = conteudo;
+  return t;
+}
+function ticks(max, n = 4) {
+  if (max <= 0) return [0, 1];
+  const bruto = max / n, mag = 10 ** Math.floor(Math.log10(bruto));
+  const passo = [1, 2, 2.5, 5, 10].map((s) => s * mag).find((s) => s >= bruto);
+  const out = [];
+  for (let v = 0; v <= Math.ceil(max / passo) * passo + 1e-9; v += passo) out.push(v);
+  return out;
+}
+// barra horizontal: ponta arredondada (4px) do lado do valor, reta na base
+function barraH(pai, x0, x1, y, h, fill) {
+  const w = Math.max(0, x1 - x0), r = Math.min(4, h / 2, w);
+  const d = `M${x0},${y}H${x0 + w - r}A${r},${r} 0 0 1 ${x0 + w},${y + r}V${y + h - r}A${r},${r} 0 0 1 ${x0 + w - r},${y + h}H${x0}Z`;
+  return el("path", { d, fill }, pai);
+}
+
+// ---------- dica (tooltip) ----------
+const dica = document.getElementById("dica");
+function mostraDica(evt, titulo, linhas) {
+  dica.replaceChildren();
+  const t = document.createElement("div"); t.className = "t"; t.textContent = titulo; dica.appendChild(t);
+  for (const l of linhas) {
+    const row = document.createElement("div"); row.className = "l";
+    const nome = document.createElement("span");
+    if (l.cor) { const i = document.createElement("i"); i.style.background = l.cor; nome.appendChild(i); }
+    nome.appendChild(document.createTextNode(l.nome));
+    const b = document.createElement("b"); b.textContent = l.valor;
+    row.append(b, nome); dica.appendChild(row);
+  }
+  dica.style.display = "block";
+  const px = evt.clientX ?? 0, py = evt.clientY ?? 0;
+  const w = dica.offsetWidth, h = dica.offsetHeight;
+  let x = px + 14, y = py - h - 10;
+  if (x + w > innerWidth - 8) x = px - w - 14;
+  if (y < 8) y = py + 16;
+  dica.style.left = x + "px"; dica.style.top = y + "px";
+}
+function escondeDica() { dica.style.display = "none"; }
+
+// ---------- tabela (acessível, sem depender do gráfico) ----------
+function tabela(alvo, cab, linhas) {
+  const t = document.createElement("table");
+  const tr = document.createElement("tr");
+  for (const c of cab) { const th = document.createElement("th"); th.textContent = c; tr.appendChild(th); }
+  t.appendChild(tr);
+  for (const l of linhas) {
+    const r = document.createElement("tr");
+    for (const c of l) { const td = document.createElement("td"); td.textContent = c; r.appendChild(td); }
+    t.appendChild(r);
+  }
+  document.getElementById(alvo).replaceChildren(t);
+}
+
+// ---------- gráfico de linhas ----------
+function linhas(alvoId, { rotulos, series, fmtEixo, fmtValor, max, area, rotuloFinal, marco }) {
+  const alvo = document.getElementById(alvoId);
+  const W = alvo.clientWidth || 600, H = Math.max(220, Math.min(300, W * 0.36));
+  const esq = 48, dir = rotuloFinal ? 112 : 16, topo = 14, base = 28;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img" });
+  const pw = W - esq - dir, ph = H - topo - base;
+  const topoY = max ?? Math.max(...series.flatMap((s) => s.valores));
+  const tk = ticks(topoY);
+  const ymax = tk[tk.length - 1];
+  const X = (i) => esq + (rotulos.length === 1 ? pw / 2 : (i * pw) / (rotulos.length - 1));
+  const Y = (v) => topo + ph - (v / ymax) * ph;
+  for (const v of tk) {
+    el("line", { x1: esq, x2: esq + pw, y1: Y(v), y2: Y(v), stroke: v === 0 ? cor("--axis") : cor("--grid"), "stroke-width": 1 }, svg);
+    texto(svg, esq - 8, Y(v) + 4, fmtEixo(v), { "text-anchor": "end" });
+  }
+  const passo = Math.max(1, Math.ceil(rotulos.length / Math.max(2, Math.floor(pw / 70))));
+  const ultimoComum = Math.floor((rotulos.length - 1) / passo) * passo;
+  rotulos.forEach((r, i) => {
+    const fim = i === rotulos.length - 1;
+    if (i % passo === 0 && !(fim === false && i === ultimoComum && X(rotulos.length - 1) - X(i) < 44)) texto(svg, X(i), H - 8, r, { "text-anchor": "middle" });
+    else if (fim) texto(svg, X(i), H - 8, r, { "text-anchor": "middle" });
+  });
+  if (marco && rotulos.includes(marco.em)) {
+    const xm = X(rotulos.indexOf(marco.em));
+    el("line", { x1: xm, x2: xm, y1: topo, y2: topo + ph, stroke: cor("--axis"), "stroke-width": 1 }, svg);
+    texto(svg, xm + 6, topo + 12, marco.texto, { "font-size": 11 });
+  }
+  for (const s of series) {
+    const pts = s.valores.map((v, i) => [X(i), Y(v)]);
+    if (area) {
+      const d = `M${pts[0][0]},${Y(0)}` + pts.map((p) => `L${p[0]},${p[1]}`).join("") + `L${pts[pts.length - 1][0]},${Y(0)}Z`;
+      el("path", { d, fill: s.cor, opacity: 0.1 }, svg);
+    }
+    el("path", { d: "M" + pts.map((p) => p.join(",")).join("L"), fill: "none", stroke: s.cor, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    const u = pts[pts.length - 1];
+    el("circle", { cx: u[0], cy: u[1], r: 4, fill: s.cor, stroke: cor("--surface"), "stroke-width": 2 }, svg);
+  }
+  // rótulos no fim das linhas, afastados se colidirem (com linha-guia)
+  if (rotuloFinal) {
+    const lab = series.map((s) => ({ s, y0: Y(s.valores[s.valores.length - 1]), y: Y(s.valores[s.valores.length - 1]) })).sort((a, b) => a.y0 - b.y0);
+    for (let k = 1; k < lab.length; k++) if (lab[k].y - lab[k - 1].y < 15) lab[k].y = lab[k - 1].y + 15;
+    const xf = X(rotulos.length - 1);
+    for (const l of lab) {
+      if (Math.abs(l.y - l.y0) > 2) el("line", { x1: xf + 6, y1: l.y0, x2: xf + 12, y2: l.y, stroke: cor("--axis"), "stroke-width": 1 }, svg);
+      texto(svg, xf + 14, l.y + 4, rotuloFinal(l.s), { fill: cor("--ink"), "font-size": 12 });
+    }
+  }
+  // camada de interação: a linha vertical encontra o mês mais próximo
+  const guia = el("line", { y1: topo, y2: topo + ph, stroke: cor("--muted"), "stroke-width": 1, visibility: "hidden" }, svg);
+  const pontos = series.map((s) => el("circle", { r: 4, fill: s.cor, stroke: cor("--surface"), "stroke-width": 2, visibility: "hidden" }, svg));
+  const hit = el("rect", { x: esq, y: topo, width: pw, height: ph, fill: "transparent", class: "alvo", tabindex: 0 }, svg);
+  let atual = rotulos.length - 1;
+  const mostra = (i, evt) => {
+    atual = i;
+    guia.setAttribute("x1", X(i)); guia.setAttribute("x2", X(i)); guia.setAttribute("visibility", "visible");
+    series.forEach((s, k) => { pontos[k].setAttribute("cx", X(i)); pontos[k].setAttribute("cy", Y(s.valores[i])); pontos[k].setAttribute("visibility", "visible"); });
+    mostraDica(evt, rotulos[i], series.map((s) => ({ nome: s.nome, valor: fmtValor(s.valores[i]), cor: s.cor })));
+  };
+  hit.addEventListener("pointermove", (e) => {
+    const r = svg.getBoundingClientRect();
+    const x = ((e.clientX - r.left) * W) / r.width;
+    mostra(Math.max(0, Math.min(rotulos.length - 1, Math.round(((x - esq) / pw) * (rotulos.length - 1)))), e);
+  });
+  const some = () => { guia.setAttribute("visibility", "hidden"); pontos.forEach((p) => p.setAttribute("visibility", "hidden")); escondeDica(); };
+  hit.addEventListener("pointerleave", some);
+  hit.addEventListener("blur", some);
+  hit.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const i = Math.max(0, Math.min(rotulos.length - 1, atual + (e.key === "ArrowRight" ? 1 : -1)));
+    const r = svg.getBoundingClientRect();
+    mostra(i, { clientX: r.left + (X(i) * r.width) / W, clientY: r.top + 20 });
+  });
+  svg.setAttribute("aria-label", alvo.closest(".card").querySelector("h2").textContent + ". Use as setas para ver cada mês; a tabela abaixo tem todos os valores.");
+  alvo.replaceChildren(svg);
+}
+
+// ---------- barras horizontais ----------
+function barras(alvoId, { itens, fmt, rotulo }) {
+  const alvo = document.getElementById(alvoId);
+  const W = alvo.clientWidth || 400, esp = 34, H = itens.length * esp + 6;
+  const larguraNome = Math.min(170, W * 0.42);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img" });
+  const x0 = larguraNome + 8, pw = W - x0 - 64;
+  const max = Math.max(...itens.map((i) => i.valor), 1e-9);
+  el("line", { x1: x0, x2: x0, y1: 0, y2: H - 6, stroke: cor("--axis"), "stroke-width": 1 }, svg);
+  itens.forEach((it, k) => {
+    const y = k * esp + 6, h = 20;
+    const nome = texto(svg, x0 - 8, y + 14, it.nome, { "text-anchor": "end", fill: cor("--ink-2"), "font-size": 12 });
+    if (it.nome.length * 6.4 > larguraNome) { nome.textContent = it.nome.slice(0, Math.floor(larguraNome / 6.4) - 1) + "…"; }
+    const b = barraH(svg, x0, x0 + (it.valor / max) * pw, y, h, it.cor);
+    b.setAttribute("class", "barra"); b.setAttribute("tabindex", 0);
+    b.setAttribute("aria-label", `${it.nome}: ${fmt(it.valor)}`);
+    texto(svg, x0 + (it.valor / max) * pw + 6, y + 14, rotulo ? rotulo(it) : fmt(it.valor), { fill: cor("--ink"), "font-size": 12 });
+    // área de toque maior que a barra
+    const hit = el("rect", { x: 0, y: y - 6, width: W, height: esp, fill: "transparent" }, svg);
+    for (const alvoEv of [hit, b]) {
+      alvoEv.addEventListener("pointermove", (e) => mostraDica(e, it.nome, [{ nome: it.detalhe || "", valor: fmt(it.valor), cor: it.cor }]));
+      alvoEv.addEventListener("pointerleave", escondeDica);
+    }
+    b.addEventListener("focus", () => { const r = b.getBoundingClientRect(); mostraDica({ clientX: r.right, clientY: r.top }, it.nome, [{ nome: it.detalhe || "", valor: fmt(it.valor), cor: it.cor }]); });
+    b.addEventListener("blur", escondeDica);
+  });
+  svg.setAttribute("aria-label", alvo.closest(".card").querySelector("h2").textContent);
+  alvo.replaceChildren(svg);
+}
+
+// ---------- mapa de calor ----------
+function calor(alvoId, { linhasRot, colunasRot, valores, fmt }) {
+  const alvo = document.getElementById(alvoId);
+  const W = alvo.clientWidth || 600, esq = 40, topo = 4, base = 22;
+  const cw = (W - esq) / colunasRot.length, ch = Math.max(22, Math.min(34, cw * 0.62));
+  const H = topo + ch * linhasRot.length + base;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img" });
+  const todos = valores.flat(), min = Math.min(...todos), max = Math.max(...todos);
+  const rampa = escuro() ? RAMPA.slice(0, 12).reverse() : RAMPA;
+  const passo = (v) => rampa[Math.round(((v - min) / (max - min || 1)) * (rampa.length - 1))];
+  const lum = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+  let pico = [0, 0];
+  valores.forEach((l, i) => l.forEach((v, j) => { if (v > valores[pico[0]][pico[1]]) pico = [i, j]; }));
+  linhasRot.forEach((r, i) => texto(svg, esq - 8, topo + i * ch + ch / 2 + 4, r, { "text-anchor": "end", fill: cor("--ink-2") }));
+  colunasRot.forEach((c, j) => { if (cw > 34 || j % 2 === 0) texto(svg, esq + j * cw + cw / 2, H - 6, c, { "text-anchor": "middle" }); });
+  valores.forEach((l, i) => l.forEach((v, j) => {
+    const f = passo(v);
+    const c = el("rect", { x: esq + j * cw + 1, y: topo + i * ch + 1, width: cw - 2, height: ch - 2, rx: 4, fill: f, class: "celula", tabindex: -1 }, svg);
+    c.setAttribute("aria-label", `${linhasRot[i]} às ${colunasRot[j]}: ${fmt(v)}`);
+    c.addEventListener("pointermove", (e) => mostraDica(e, `${linhasRot[i]} às ${colunasRot[j]}`, [{ nome: "por dia", valor: fmt(v) }]));
+    c.addEventListener("pointerleave", escondeDica);
+    if (i === pico[0] && j === pico[1]) texto(svg, esq + j * cw + cw / 2, topo + i * ch + ch / 2 + 4, um(v), { "text-anchor": "middle", fill: lum(f) > 0.55 ? "#0b0b0b" : "#ffffff", "font-weight": 600 });
+  }));
+  svg.setAttribute("aria-label", "Mapa de calor de pedidos por dia da semana e hora; a tabela abaixo tem todos os valores.");
+  alvo.replaceChildren(svg);
+}
+
+// ---------- dados filtrados ----------
+function noPeriodo(mes, periodo = estado.periodo) {
+  if (periodo === "tudo") return true;
+  return mes.startsWith(periodo);
+}
+function filtraMensal(periodo = estado.periodo, loja = estado.loja, ateMes = 12) {
+  return D.mensal.filter((r) => noPeriodo(r.mes, periodo) && (loja === "Todas" || r.loja === loja) && Number(r.mes.slice(5)) <= ateMes);
+}
+function totais(linhas_) {
+  const t = { fat: 0, ped: 0, sobra: 0, zap: 0 };
+  for (const r of linhas_) {
+    t.fat += r.faturamento; t.ped += r.pedidos;
+    t.sobra += r.margem - r.faturamento * D.taxas[r.canal];
+    if (r.canal === "WhatsApp") t.zap += r.pedidos;
+  }
+  t.ticket = t.ped ? t.fat / t.ped : 0;
+  t.sobraPct = t.fat ? t.sobra / t.fat : 0;
+  t.zapPct = t.ped ? t.zap / t.ped : 0;
+  return t;
+}
+
+function kpis() {
+  const t = totais(filtraMensal());
+  const comp = estado.periodo === "2026" ? totais(filtraMensal("2025", estado.loja, 10)) : null;
+  const delta = (atual, antes, tipo) => {
+    if (!comp) return { txt: estado.periodo === "2025" ? "primeiro ano da série" : "jan/2025 a out/2026", cls: "" };
+    if (tipo === "pp") { const d = (atual - antes) * 100; return { txt: `${d >= 0 ? "▲ +" : "▼ "}${um(d)} p.p. vs jan–out/25`, cls: d >= 0 ? "up" : "down" }; }
+    const d = atual / antes - 1;
+    return { txt: `${d >= 0 ? "▲ +" : "▼ "}${pct(Math.abs(d))} vs jan–out/25`.replace("▼ ", "▼ −"), cls: d >= 0 ? "up" : "down" };
+  };
+  const itens = [
+    ["Faturamento", brl0.format(t.fat), delta(t.fat, comp?.fat)],
+    ["Pedidos", int.format(t.ped), delta(t.ped, comp?.ped)],
+    ["Ticket médio", brl2.format(t.ticket), delta(t.ticket, comp?.ticket)],
+    ["Sobra depois das taxas", pct(t.sobraPct), delta(t.sobraPct, comp?.sobraPct, "pp")],
+    ["Pedidos pelo WhatsApp", pct(t.zapPct), delta(t.zapPct, comp?.zapPct, "pp")],
+  ];
+  const box = document.getElementById("kpis");
+  box.replaceChildren();
+  for (const [rot, val, d] of itens) {
+    const k = document.createElement("div"); k.className = "kpi";
+    const a = document.createElement("div"); a.className = "rot"; a.textContent = rot;
+    const b = document.createElement("div"); b.className = "val"; b.textContent = val;
+    const c = document.createElement("div"); c.className = "delta " + d.cls; c.textContent = d.txt;
+    k.append(a, b, c); box.appendChild(k);
+  }
+  return t;
+}
+
+function porMes(linhas_) {
+  const m = new Map();
+  for (const r of linhas_) {
+    if (!m.has(r.mes)) m.set(r.mes, { fat: 0, ped: 0, canal: { "Balcão": 0, "iFood": 0, "WhatsApp": 0 } });
+    const o = m.get(r.mes); o.fat += r.faturamento; o.ped += r.pedidos; o.canal[r.canal] += r.pedidos;
+  }
+  return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+}
+
+function graficos() {
+  const meses = porMes(filtraMensal());
+  const rot = meses.map(([m]) => rotMes(m));
+
+  linhas("g-mensal", {
+    rotulos: rot, area: true,
+    series: [{ nome: "Faturamento", cor: cor("--s1"), valores: meses.map(([, o]) => o.fat) }],
+    fmtEixo: (v) => (v >= 10000 ? compacto.format(v) : int.format(v)), fmtValor: (v) => brl0.format(v),
+  });
+  tabela("t-mensal", ["Mês", "Faturamento", "Pedidos", "Ticket médio"],
+    meses.map(([m, o]) => [rotMes(m), brl0.format(o.fat), int.format(o.ped), brl2.format(o.fat / o.ped)]));
+
+  const partes = CANAIS.map((c) => ({ nome: c, cor: cor(COR_CANAL[c]), valores: meses.map(([, o]) => (o.ped ? o.canal[c] / o.ped : 0)) }));
+  const leg = document.getElementById("leg-canais"); leg.replaceChildren();
+  for (const s of partes) { const sp = document.createElement("span"); const i = document.createElement("i"); i.style.background = s.cor; sp.append(i, document.createTextNode(s.nome)); leg.appendChild(sp); }
+  linhas("g-canais", {
+    rotulos: rot, series: partes, max: 0.7,
+    fmtEixo: (v) => pct(v, 0), fmtValor: (v) => pct(v),
+    rotuloFinal: (s) => `${s.nome} ${pct(s.valores[s.valores.length - 1], 0)}`,
+    marco: { em: "set/25", texto: "cardápio no WhatsApp" },
+  });
+  tabela("t-canais", ["Mês", ...CANAIS], meses.map(([m, o]) => [rotMes(m), ...CANAIS.map((c) => pct(o.canal[c] / o.ped))]));
+
+  const linhasF = filtraMensal();
+  const sobra = CANAIS.map((c) => {
+    const t = totais(linhasF.filter((r) => r.canal === c));
+    return { nome: c, valor: t.sobraPct, cor: cor(COR_CANAL[c]), detalhe: `de ${brl0.format(t.fat)}`, fat: t.fat, sobra: t.sobra };
+  }).sort((a, b) => b.valor - a.valor);
+  const legS = document.getElementById("leg-sobra"); legS.replaceChildren();
+  for (const s of sobra) { const sp = document.createElement("span"); const i = document.createElement("i"); i.className = "caixa"; i.style.background = s.cor; sp.append(i, document.createTextNode(s.nome)); legS.appendChild(sp); }
+  barras("g-sobra", { itens: sobra, fmt: (v) => pct(v) });
+  tabela("t-sobra", ["Canal", "Faturamento", "Sobra (R$)", "Sobra (%)"], sobra.map((s) => [s.nome, brl0.format(s.fat), brl0.format(s.sobra), pct(s.valor)]));
+
+  const anoOk = (a) => estado.periodo === "tudo" || String(a) === estado.periodo;
+  const lojaOk = (l) => estado.loja === "Todas" || l === estado.loja;
+  const prod = new Map();
+  for (const r of D.produtos) if (anoOk(r.ano) && lojaOk(r.loja)) prod.set(r.produto, (prod.get(r.produto) || 0) + r.faturamento);
+  const totalProd = [...prod.values()].reduce((a, b) => a + b, 0);
+  const lista = [...prod.entries()].sort((a, b) => b[1] - a[1]);
+  barras("g-produtos", {
+    itens: lista.slice(0, 8).map(([n, v]) => ({ nome: n, valor: v, cor: cor("--s1"), detalhe: pct(v / totalProd) + " do total" })),
+    fmt: (v) => brl0.format(v), rotulo: (it) => pct(it.valor / totalProd, 0),
+  });
+  let acum = 0;
+  tabela("t-produtos", ["Produto", "Faturamento", "Parte", "Acumulado"],
+    lista.map(([n, v]) => { acum += v; return [n, brl0.format(v), pct(v / totalProd), pct(acum / totalProd)]; }));
+
+  const horas = [...new Set(D.hora.map((r) => r.hora))].sort((a, b) => a - b);
+  const soma = DIAS.map(() => horas.map(() => 0));
+  for (const r of D.hora) if (anoOk(r.ano) && lojaOk(r.loja)) soma[r.dia][horas.indexOf(r.hora)] += r.pedidos;
+  const dias = DIAS.map(() => 0);
+  for (const r of D.dias) if (anoOk(r.ano) && r.loja === estado.loja) dias[r.dia] += r.dias;
+  const media = soma.map((l, i) => l.map((v) => (dias[i] ? v / dias[i] : 0)));
+  calor("g-hora", { linhasRot: DIAS, colunasRot: horas.map((h) => h + "h"), valores: media, fmt: (v) => um(v) + " pedidos" });
+  tabela("t-hora", ["Dia", ...horas.map((h) => h + "h")], media.map((l, i) => [DIAS[i], ...l.map(um)]));
+}
+
+function achados() {
+  const loja = estado.loja;
+  const a25 = totais(filtraMensal("2025", loja, 10)), a26 = totais(filtraMensal("2026", loja, 10));
+  const antes = porMes(filtraMensal("tudo", loja).filter((r) => r.mes <= "2025-08"));
+  const zapAntes = antes.reduce((s, [, o]) => s + o.canal.WhatsApp, 0) / antes.reduce((s, [, o]) => s + o.ped, 0);
+  const ultimo = porMes(filtraMensal("tudo", loja).filter((r) => r.mes === "2026-10"))[0][1];
+  const sob = (c) => totais(filtraMensal("tudo", loja).filter((r) => r.canal === c)).sobraPct;
+  const itens = [
+    `${loja === "Todas" ? "A rede" : loja} faturou ${pct(a26.fat / a25.fat - 1)} a mais em jan–out/2026 do que no mesmo período de 2025.`,
+    `O WhatsApp passou de ${pct(zapAntes, 0)} dos pedidos (jan–ago/2025) para ${pct(ultimo.canal.WhatsApp / ultimo.ped, 0)} em out/2026.`,
+    `Cada R$ 100 que saem do iFood para o WhatsApp deixam cerca de ${brl0.format((sob("WhatsApp") - sob("iFood")) * 100)} a mais na loja.`,
+    "Sexta a domingo, das 17h às 21h, concentram o movimento: é onde a escala de equipe mais importa.",
+    "O reajuste de mar/2026 não derrubou as vendas de açaí: o preço médio subiu cerca de 8% e as unidades também cresceram.",
+  ];
+  const ul = document.getElementById("achados"); ul.replaceChildren();
+  for (const t of itens) { const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); }
+}
+
+function desenha() { kpis(); graficos(); achados(); }
+
+document.getElementById("periodo").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  estado.periodo = b.dataset.v;
+  document.querySelectorAll("#periodo button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  desenha();
+});
+document.getElementById("loja").addEventListener("change", (e) => { estado.loja = e.target.value; desenha(); });
+let espera;
+addEventListener("resize", () => { clearTimeout(espera); espera = setTimeout(graficos, 150); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", desenha);
+
+fetch("dados.json")
+  .then((r) => r.json())
+  .then((j) => { D = j; desenha(); })
+  .catch(() => { document.getElementById("kpis").textContent = "Não consegui carregar dados.json. Abra o painel por um servidor (ex.: GitHub Pages)."; });
+</script>
+</body>
+</html>
